@@ -1,18 +1,22 @@
-import {  useContext, useState } from "react";
+import { useContext, useState } from "react";
 import api from "../../services/api";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../../context/authContext";
-
+import { Car, Mail, Lock, LogIn } from "lucide-react";
+import toast from 'react-hot-toast';
 
 export default function Login() {
-    const {setUser} = useContext(AuthContext)
+  const { setUser } = useContext(AuthContext)
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
+  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
 
-  const handleLogin = async () => {
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    if (!email || !password) return;
+    setLoading(true);
     try {
       const { data } = await api.post("/auth/login", {
         email,
@@ -20,34 +24,77 @@ export default function Login() {
       });
       localStorage.setItem("user", JSON.stringify(data));
       setUser(data)
-      navigate("/");
+      toast.success("Welcome back!");
+      if (data.role === "admin") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/");
+      }
     } catch (error) {
-      alert(error.response?.data?.message || "Login Failled");
+      toast.error(error.response?.data?.message || "Login Failed");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-md mx-auto mt-10">
-      <h1 className="text-2xl font-bold mb-4 text-center">Login</h1>
+    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-surface p-10 rounded-3xl border border-border shadow-xl shadow-black/5">
 
-      <input
-        type="email"
-        placeholder="John@exp.com"
-        className="border p-2 w-full mb-3"
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <input
-        type="password"
-        placeholder="enter a strong password"
-        className="border p-2 w-full mb-3"
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <button
-        onClick={handleLogin}
-        className="bg-black text-white px-4 py-2 w-full"
-      >
-        Login
-      </button>
+        <div className="flex flex-col items-center mb-8">
+          <Link to="/" className="bg-primary-100 p-3 rounded-2xl mb-4 hover:scale-105 transition-transform">
+            <Car size={32} className="text-primary-600" />
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 mb-1">Welcome back</h1>
+          <p className="text-text-muted text-sm text-center">Enter your details to access your account.</p>
+        </div>
+
+        <form onSubmit={handleLogin} className="flex flex-col gap-5">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5 ml-1">Email address</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Mail size={18} className="text-gray-400" />
+              </div>
+              <input
+                type="email"
+                placeholder="john@example.com"
+                className="w-full bg-surface-muted border border-border pl-10 pr-4 py-3 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all placeholder:text-gray-400"
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5 ml-1">Password</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Lock size={18} className="text-gray-400" />
+              </div>
+              <input
+                type="password"
+                placeholder="••••••••"
+                className="w-full bg-surface-muted border border-border pl-10 pr-4 py-3 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all placeholder:text-gray-400"
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-2 w-full bg-gray-900 hover:bg-black text-white px-4 py-3.5 rounded-xl font-medium transition-all shadow-md flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+          >
+            {loading ? <div className="w-5 h-5 border-2 border-gray-400 border-t-white rounded-full animate-spin"></div> : <><LogIn size={18} /> Sign In</>}
+          </button>
+        </form>
+
+        <p className="mt-8 text-center text-sm text-text-muted">
+          Don't have an account? <Link to="/register" className="font-semibold text-primary-600 hover:text-primary-700 transition-colors">Sign up</Link>
+        </p>
+      </div>
     </div>
   );
 }

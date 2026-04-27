@@ -14,7 +14,7 @@ const reservationSchema = new mongoose.Schema({
     totalPrice: Number,
     status: {
         type: String,
-        enum: ['pending', 'confirmed', 'cancelled'],
+        enum: ['pending', 'confirmed', 'cancelled', 'completed', 'expired'],
         default: 'pending'
     }
 }, {timestamps: true});
